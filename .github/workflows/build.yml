@@ -1,0 +1,35 @@
+name: Сборка АНДРОИД-КУБ (Linux + Windows + Стержень)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-android-kub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Загрузка исходного кода
+        uses: actions/checkout@v4
+
+      - name: Установка компиляторов (GCC и MinGW для Windows)
+        run: sudo apt-get update && sudo apt-get install -y gcc mingw-w64
+
+      - name: Сборка Тонкого Моста (Linux, Windows, СТЕРЖЕНЬ)
+        run: |
+          mkdir -p release/андроид_куб
+          gcc -O2 -Wall src/main.c -o release/андроид_куб/пуск_линукс
+          cp release/андроид_куб/пуск_линукс release/андроид_куб/пуск_стержень
+          x86_64-w64-mingw32-gcc -O2 -Wall src/main.c -o release/андроид_куб/пуск_виндовс.exe
+          cp lexicon/оболочка.лекс release/андроид_куб/оболочка.лекс
+          printf "KUBKOD_CORE_V1_MATRIX_AI\0" > release/андроид_куб/стержень.куб
+          printf "ANDROID_KUB_DISK_ZONES_0_1_2_3\0" > release/андроид_куб/андроид_куб.диск
+
+      - name: Проверка запуска оболочки АНДРОИД-КУБ
+        run: ./release/андроид_куб/пуск_линукс test_app.apk
+
+      - name: Выгрузка готового пакета АНДРОИД-КУБ (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AndroidKubkod-Portable-Bundle
+          path: release/андроид_куб/
